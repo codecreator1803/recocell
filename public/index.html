@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Battery Dashboard</title>
+<style>
+  body {
+    font-family: Arial, sans-serif;
+    background: #f4f6f8;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 20px;
+  }
+
+  .card-container {
+    display: flex;
+    gap: 20px;
+    flex-wrap: wrap;
+  }
+
+  .card {
+    background: #fff;
+    padding: 20px;
+    border-radius: 12px;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+    min-width: 150px;
+    text-align: center;
+  }
+
+  h2 {
+    margin: 10px 0;
+  }
+
+  canvas {
+    margin-top: 40px;
+    background: #fff;
+    border-radius: 12px;
+    padding: 20px;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+  }
+</style>
+</head>
+<body>
+
+<h1>🔋 RECOCELL</h1>
+
+<div class="card-container">
+  <div class="card">
+    <h2 id="soc">SoC: --%</h2>
+  </div>
+  <div class="card">
+    <h2 id="soh">SoH: --%</h2>
+  </div>
+  <div class="card">
+    <h2 id="voltage">Voltage: --V</h2>
+  </div>
+  <div class="card">
+    <h2 id="current">Current: --A</h2>
+  </div>
+</div>
+
+<canvas id="socChart" width="600" height="300"></canvas>
+
+<script src="/socket.io/socket.io.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+  const socket = io();
+
+  const socData = [];
+  const timeLabels = [];
+
+  const ctx = document.getElementById('socChart').getContext('2d');
+  const socChart = new Chart(ctx, {
+      type: 'line',
+      data: {
+          labels: timeLabels,
+          datasets: [{
+              label: 'SoC (%)',
+              data: socData,
+              borderColor: 'rgba(75, 192, 192, 1)',
+              backgroundColor: 'rgba(75, 192, 192, 0.2)',
+              fill: true,
+              tension: 0.3
+          }]
+      },
+      options: {
+          scales: {
+              x: { title: { display: true, text: 'Time' } },
+              y: { beginAtZero: true, max: 100 }
+          }
+      }
+  });
+
+  socket.on('update', (data) => {
+      document.getElementById("soc").innerText = "SoC: " + data.soc + "%";
+      document.getElementById("soh").innerText = "SoH: " + data.soh + "%";
+      document.getElementById("voltage").innerText = "Voltage: " + data.voltage + "V";
+      document.getElementById("current").innerText = "Current: " + data.current + "A";
+
+      // Add data to chart
+      const now = new Date().toLocaleTimeString();
+      timeLabels.push(now);
+      socData.push(data.soc);
+
+      if (socData.length > 20) {  // keep last 20 points
+          socData.shift();
+          timeLabels.shift();
+      }
+
+      socChart.update();
+  });
+</script>
+
+</body>
+</html>
